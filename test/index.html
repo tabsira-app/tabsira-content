@@ -11,12 +11,20 @@ h1{font-size:18px;margin:0 0 10px}
 .row{padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.1)}
 .ok{color:#4fbf8b}.bad{color:#e2645c}
 pre{background:#0b1310;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px;overflow:auto;font-size:12px;direction:ltr;text-align:left}
+#fakeApp{display:none}
 </style>
 </head>
-<body>
+<body data-route="settings">
 <h1>فحص طبقة المحتوى</h1>
-<p style="color:#9fb0a8;font-size:13px">الصفحة دي بتشغّل <code>content-boot.js</code> بنفس طريقة التطبيق، وبتقول هل المحتوى وصل واتطبق ولا لأ.</p>
+<p style="color:#9fb0a8;font-size:13px">الصفحة دي بتشغّل <code>content-boot.js</code> بنفس طريقة التطبيق (بيانات مدمجة + شاشة إعدادات وهمية) وبتقول هل كل حاجة اشتغلت.</p>
 <div id="out">بجرب…</div>
+
+<!-- شاشة إعدادات وهمية: بنية زي اللي في التطبيق (.sgroup > .srow) -->
+<div id="app">
+  <div class="sgroup"><a class="srow" href="#"><span class="nm">صوت الأذان</span><span class="chev">‹</span></a></div>
+  <div class="sgroup"><a class="srow" href="#"><span class="nm">عن التطبيق</span><span class="chev">‹</span></a></div>
+</div>
+
 <script>
   /* بيانات «مدمجة» وهمية — زي اللي جوه التطبيق قبل أي تحديث */
   window.ATHKAR_DATA = { source: 'builtin', categories: [{ id: 27, title: 'builtin', items: [{ t: 'نص مدمج', r: 1 }] }] };
@@ -28,7 +36,6 @@ pre{background:#0b1310;border:1px solid rgba(255,255,255,.1);border-radius:10px;
 </script>
 <script src="../content-boot.js"></script>
 <script>
-  var builtinCats = 1, builtinItems = 1;
   function line(name, cond, extra) {
     return '<div class="row"><span class="' + (cond ? 'ok' : 'bad') + '">' + (cond ? '✔' : '✘') + '</span> ' +
       name + (extra ? ' <span style="color:#9fb0a8">— ' + extra + '</span>' : '') + '</div>';
@@ -41,19 +48,44 @@ pre{background:#0b1310;border:1px solid rgba(255,255,255,.1);border-radius:10px;
     var cached = null;
     try { cached = localStorage.getItem('tabsira.content.v1'); } catch (e) {}
     var cv = 0; try { cv = cached ? JSON.parse(cached).contentVersion : 0; } catch (e) {}
+    var row = document.getElementById('tabsiraNotesRow');
     var h = '';
     h += line('الاتصال بملف المحتوى', !!cached, cached ? (Math.round(cached.length / 1024) + ' كيلوبايت') : 'مفيش كاش');
     h += line('نسخة المحتوى المحفوظة', cv > 0, 'contentVersion = ' + cv);
     h += line('الأذكار اتطبقت', cats.length > 1, cats.length + ' باب / ' + items + ' ذكر');
     h += line('السنن اتطبقت', sun.length > 1, sun.length + ' حديث');
     h += line('الفيديوهات اتطبقت', vid.length > 1, vid.length + ' فيديو');
-    h += line('نص الملاحظة اتغير', window.ADHAN_NOTE !== 'ملاحظة مدمجة', (window.ADHAN_NOTE || '').slice(0, 60));
+    h += line('نص الملاحظة اتغير', window.ADHAN_NOTE !== 'ملاحظة مدمجة', (window.ADHAN_NOTE || '').slice(0, 50));
+    h += line('بند الملاحظات ظهر في الإعدادات', !!row && /اكتب ملاحظاتك/.test(row.textContent || ''),
+      row ? 'مكانه بعد آخر بند: ' + (row.previousElementSibling ? row.previousElementSibling.textContent.slice(0, 20) : '—') : 'مش موجود');
     h += line('مفيش أخطاء JS', window.__errors.length === 0, window.__errors.join(' | '));
-    h += '<div class="row">أول ذكر: <span style="color:#f0d79a">' + ((cats[0] && cats[0].title) || '—') +
-      '</span> / ' + ((cats[0] && cats[0].items[0] && cats[0].items[0].t) || '—').slice(0, 80) + '</div>';
+    h += '<div class="row">أول باب: <span style="color:#f0d79a">' + ((cats[0] && cats[0].title) || '—') +
+      '</span> — ' + ((cats[0] && cats[0].items[0] && cats[0].items[0].t) || '—').slice(0, 60) + '</div>';
     document.getElementById('out').innerHTML = h;
+    return !!row;
   }
-  setTimeout(report, 5000);
+  function clickRow() {
+    var a = document.getElementById('tabsiraNotesOpen');
+    if (!a) return;
+    a.click();
+    setTimeout(function () {
+      var box = document.getElementById('tabsiraNoteBox');
+      var ta = document.getElementById('tabsiraNoteText');
+      var el = document.getElementById('out');
+      el.innerHTML += line('الضغط على البند بيفتح كتابة الملاحظة', !!(box && ta),
+        box ? 'الزرار: ' + (document.getElementById('tabsiraNoteSend') ? 'موجود' : 'ناقص') : 'مفيش نافذة');
+      if (ta) {
+        ta.value = 'ملاحظة تجربة من الفحص';
+        document.getElementById('tabsiraNoteSend').click();
+        setTimeout(function () {
+          var saved = [];
+          try { saved = JSON.parse(localStorage.getItem('tabsira.notes.v1') || '[]'); } catch (e) {}
+          el.innerHTML += line('الملاحظة اتحفظت على الجهاز', saved.length > 0, saved.length ? saved[0].text : 'فاضي');
+        }, 600);
+      }
+    }, 400);
+  }
+  setTimeout(function () { if (report()) clickRow(); }, 5000);
   setTimeout(report, 9000);
 </script>
 </body>
