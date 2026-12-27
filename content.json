@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
- "contentVersion": 2,
- "updatedAt": "2026-12-27T04:22:14.069Z",
+ "contentVersion": 3,
+ "updatedAt": "2026-12-27T04:24:06.173Z",
  "adhkar": {
   "source": "حصن المسلم من أذكار الكتاب والسنة — د. سعيد بن علي بن وهف القحطاني",
   "sourceUrl": "https://www.hisnmuslim.com",
@@ -2181,7 +2181,7 @@
  },
  "notice": {
   "on": false,
-  "text": "اختبار اللوحة — هيتشال بعد كده",
+  "text": "",
   "btn": "",
   "url": ""
  },
