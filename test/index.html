@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>فحص طبقة المحتوى — تبصرة</title>
+<style>
+body{background:#0d1512;color:#eaf1ec;font-family:system-ui,Tahoma,sans-serif;margin:0;padding:16px;font-size:15px}
+h1{font-size:18px;margin:0 0 10px}
+.row{padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.1)}
+.ok{color:#4fbf8b}.bad{color:#e2645c}
+pre{background:#0b1310;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px;overflow:auto;font-size:12px;direction:ltr;text-align:left}
+</style>
+</head>
+<body>
+<h1>فحص طبقة المحتوى</h1>
+<p style="color:#9fb0a8;font-size:13px">الصفحة دي بتشغّل <code>content-boot.js</code> بنفس طريقة التطبيق، وبتقول هل المحتوى وصل واتطبق ولا لأ.</p>
+<div id="out">بجرب…</div>
+<script>
+  /* بيانات «مدمجة» وهمية — زي اللي جوه التطبيق قبل أي تحديث */
+  window.ATHKAR_DATA = { source: 'builtin', categories: [{ id: 27, title: 'builtin', items: [{ t: 'نص مدمج', r: 1 }] }] };
+  window.SUNAN = { source: 'builtin', items: [{ t: 'حديث مدمج', g: 'g', s: 's' }] };
+  window.VIDEOS = { channel: 'تبصرة', items: [{ id: 'aaaaaaaaaaa', t: 'فيديو مدمج' }] };
+  window.ADHAN_NOTE = 'ملاحظة مدمجة';
+  window.__errors = [];
+  window.onerror = function (m) { window.__errors.push(String(m)); };
+</script>
+<script src="../content-boot.js"></script>
+<script>
+  var builtinCats = 1, builtinItems = 1;
+  function line(name, cond, extra) {
+    return '<div class="row"><span class="' + (cond ? 'ok' : 'bad') + '">' + (cond ? '✔' : '✘') + '</span> ' +
+      name + (extra ? ' <span style="color:#9fb0a8">— ' + extra + '</span>' : '') + '</div>';
+  }
+  function report() {
+    var d = window.ATHKAR_DATA || {}, cats = d.categories || [];
+    var items = 0; for (var i = 0; i < cats.length; i++) items += (cats[i].items || []).length;
+    var sun = (window.SUNAN && window.SUNAN.items) || [];
+    var vid = (window.VIDEOS && window.VIDEOS.items) || [];
+    var cached = null;
+    try { cached = localStorage.getItem('tabsira.content.v1'); } catch (e) {}
+    var cv = 0; try { cv = cached ? JSON.parse(cached).contentVersion : 0; } catch (e) {}
+    var h = '';
+    h += line('الاتصال بملف المحتوى', !!cached, cached ? (Math.round(cached.length / 1024) + ' كيلوبايت') : 'مفيش كاش');
+    h += line('نسخة المحتوى المحفوظة', cv > 0, 'contentVersion = ' + cv);
+    h += line('الأذكار اتطبقت', cats.length > 1, cats.length + ' باب / ' + items + ' ذكر');
+    h += line('السنن اتطبقت', sun.length > 1, sun.length + ' حديث');
+    h += line('الفيديوهات اتطبقت', vid.length > 1, vid.length + ' فيديو');
+    h += line('نص الملاحظة اتغير', window.ADHAN_NOTE !== 'ملاحظة مدمجة', (window.ADHAN_NOTE || '').slice(0, 60));
+    h += line('مفيش أخطاء JS', window.__errors.length === 0, window.__errors.join(' | '));
+    h += '<div class="row">أول ذكر: <span style="color:#f0d79a">' + ((cats[0] && cats[0].title) || '—') +
+      '</span> / ' + ((cats[0] && cats[0].items[0] && cats[0].items[0].t) || '—').slice(0, 80) + '</div>';
+    document.getElementById('out').innerHTML = h;
+  }
+  setTimeout(report, 5000);
+  setTimeout(report, 9000);
+</script>
+</body>
+</html>
