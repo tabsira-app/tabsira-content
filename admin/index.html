@@ -272,6 +272,20 @@ var App = (function () {
     } catch (e) { return ''; }
   }
 
+  /* التطبيق بيفتح اللوحة بالرابط #note= — لو الصفحة مفتوحة خلاص، تغيير الـhash
+     مش بيعمل reload، فبنسمع للحدث ونستقبل الملاحظة برضه */
+  function watchNoteHash() {
+    try {
+      window.addEventListener('hashchange', function () {
+        var v = parseNoteFragment();
+        if (!v || !S.data) return;
+        S.tab = 'notes'; S.catId = null; S.noteFromApp = v;
+        render();
+        try { window.scrollTo(0, 0); } catch (e) {}
+      });
+    } catch (e) {}
+  }
+
   function draftSave() {
     if (draftSave._t) clearTimeout(draftSave._t);
     draftSave._t = setTimeout(function () {
@@ -870,6 +884,7 @@ var App = (function () {
     /* --- publish --- */
     publish: publish,
     load: load,
+    watchNoteHash: watchNoteHash,
 
     /* --- backups --- */
     loadBackups: function () {
@@ -890,6 +905,7 @@ var App = (function () {
 
 /* ---- boot ---- */
 (function () {
+  App.watchNoteHash();
   var tok = null;
   try { tok = localStorage.getItem('tabsira.admin.token'); } catch (e) {}
   if (!tok) { App.resetToken(); return; }
