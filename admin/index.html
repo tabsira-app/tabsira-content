@@ -144,10 +144,12 @@ var App = (function () {
   var K_DRAFT = 'tabsira.admin.draft';
   var K_UNLOCK = 'tabsira.admin.unlocked';
   var K_LAST = 'tabsira.admin.last';
+  var NOTES_FILE = 'notes.json';
 
   var S = {
     token: '', pin: '', unlocked: false, data: null, sha: '',
-    tab: 'adhkar', catId: null, q: '', busy: false, dirty: false, lastPublish: null
+    tab: 'adhkar', catId: null, q: '', busy: false, dirty: false, lastPublish: null,
+    notes: null, notesSha: '', noteFromApp: '', noteBusy: false
   };
 
   /* ---------- tiny helpers ---------- */
@@ -260,6 +262,16 @@ var App = (function () {
     return errs;
   }
 
+  function parseNoteFragment() {
+    try {
+      var h = String(location.hash || '');
+      var m = h.match(/[#&]note=([^&]*)/);
+      if (!m) return '';
+      var v = decodeURIComponent(m[1]);
+      return v.slice(0, 1200);
+    } catch (e) { return ''; }
+  }
+
   function draftSave() {
     try { ls(K_DRAFT, JSON.stringify({ at: Date.now(), data: S.data })); } catch (e) {}
   }
@@ -284,6 +296,9 @@ var App = (function () {
       S.data = data;
       S.dirty = false;
       S.busy = false;
+      var frag = parseNoteFragment();
+      if (frag) { S.tab = 'notes'; S.catId = null; S.noteFromApp = frag; }
+      loadNotes().then(function () { render(); }, function () { render(); });
       var d = draftLoad();
       if (d && d.data && (+d.data.contentVersion || 0) === (+data.contentVersion || 0) &&
           JSON.stringify(d.data) !== JSON.stringify(data)) {
@@ -354,8 +369,7 @@ var App = (function () {
         'صفحة GitHub هتتحدث في خلال دقيقة تقريبًا.', 'ok');
       // تأكيد من السيرفر
       setTimeout(function () { verifyPublish(data.contentVersion); }, 4000);
-    }).catch(function (e) {
-      S.busy = false; render();
+    }).catch(function (e) {      S.busy = false; render();
       toast('النشر فشل: ' + esc(e.message) + '. تعديلاتك لسه محفوظة على الجهاز، جرّب تاني.', 'err');
       draftSave();
     });
@@ -436,7 +450,7 @@ var App = (function () {
   }
 
   function tabsBar() {
-    var t = [['adhkar', 'الأذكار'], ['sunan', 'السنن'], ['videos', 'الفيديوهات'],
+    var t = [['notes', 'الملاحظات'], ['adhkar', 'الأذكار'], ['sunan', 'السنن'], ['videos', 'الفيديوهات'],
       ['notice', 'الإشعار'], ['strings', 'النصوص'], ['backups', 'النسخ'], ['help', 'مساعدة']];
     return '<div class="tabs">' + t.map(function (x) {
       return '<button class="tab' + (S.tab === x[0] ? ' on' : '') + '" onclick="App.tab(\'' + x[0] + '\')">' + x[1] + '</button>';
@@ -462,7 +476,8 @@ var App = (function () {
   function render() {
     if (!S.data) return;
     var body = '';
-    if (S.tab === 'adhkar') body = S.catId ? viewCat(S.catId) : viewAdhkar();
+    if (S.tab === 'notes') body = viewNotes();
+    else if (S.tab === 'adhkar') body = S.catId ? viewCat(S.catId) : viewAdhkar();
     else if (S.tab === 'sunan') body = viewSunan();
     else if (S.tab === 'videos') body = viewVideos();
     else if (S.tab === 'notice') body = viewNotice();
@@ -602,6 +617,60 @@ var App = (function () {
       '</div>';
   }
 
+  /* ---------- الملاحظات ---------- */
+  var ST = { "new": "جديد", "read": "مقروء", "done": "اتعمل" };
+  var STNEXT = { "new": "read", "read": "done", "done": "new" };
+
+  function viewNotes() {
+    var list = (S.notes && S.notes.items) || [];
+    var fresh = list.filter(function (n) { return n.status === 'new'; }).length;
+    var h = '<div class="card">' +
+      '<div class="ttl">ملاحظات وتعديلات</div>' +
+      '<div class="sub">' + list.length + ' ملاحظة · ' + fresh + ' جديدة</div>' +
+      (S.noteFromApp ? '<div class="okbox">وصلت ملاحظة من التطبيق — راجعها تحت واضغط «حفظ الملاحظة» عشان تتحفظ في المخزن.</div>' : '') +
+      '<label class="f">ملاحظة جديدة</label>' +
+      '<textarea id="noteIn" placeholder="اكتب الملاحظة أو التعديل المطلوب…" oninput="App.setNoteDraft(this.value)">' + esc(S.noteFromApp || S.noteDraft || '') + '</textarea>' +
+      '<div class="spacer"></div>' +
+      '<button class="btn gold block" onclick="App.addNote()">حفظ الملاحظة</button>' +
+      '</div>';
+    if (!list.length) return h + '<div class="empty">مفيش ملاحظات لسه.</div>';
+    h += list.map(function (n, i) {
+      var st = ST[n.status] || ST['new'];
+      var col = n.status === 'done' ? 'var(--ok)' : (n.status === 'read' ? 'var(--muted)' : 'var(--gold)');
+      return '<div class="card">' +
+        '<div class="bar" style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
+        '<span class="num" style="color:' + col + ';border-color:' + col + '">' + st + '</span>' +
+        '<span class="sub" style="flex:1">' + esc(arDate(n.at)) + (n.source ? ' · ' + esc(n.source) : '') + '</span>' +
+        '</div>' +
+        '<div style="white-space:pre-wrap;font-size:15.5px">' + esc(n.text) + '</div>' +
+        '<div class="row2" style="margin-top:10px">' +
+        '<button class="btn sm" onclick="App.cycleNote(' + i + ')">علّم: ' + esc(ST[STNEXT[n.status] || 'read']) + '</button>' +
+        '<button class="btn sm bad" onclick="App.delNote(' + i + ')">حذف</button></div>' +
+        '</div>';
+    }).join('');
+    return h;
+  }
+
+  function loadNotes() {
+    return api('/contents/' + NOTES_FILE + '?ref=' + BRANCH).then(function (r) {
+      S.notesSha = r.sha;
+      var o = JSON.parse(unb64(r.content));
+      if (!o || !Array.isArray(o.items)) o = { schemaVersion: 1, items: [] };
+      S.notes = o;
+    }).catch(function (e) {
+      S.notes = { schemaVersion: 1, items: [] };
+      S.notesSha = '';
+    });
+  }
+
+  function saveNotes(msg) {
+    var body = JSON.stringify(S.notes, null, 1);
+    var payload = { message: msg, content: b64(body), branch: BRANCH };
+    if (S.notesSha) payload.sha = S.notesSha;
+    return api('/contents/' + NOTES_FILE, { method: 'PUT', body: JSON.stringify(payload) })
+      .then(function (r) { S.notesSha = r.content.sha; return r; });
+  }
+
   /* ---------- النسخ ---------- */
   function viewBackups() {
     return '<div class="card"><div class="ttl">النسخ الاحتياطية</div>' +
@@ -610,8 +679,7 @@ var App = (function () {
       '<div id="bkList"></div></div>';
   }
 
-  /* ---------- مساعدة ---------- */
-  function viewHelp() {
+  /* ---------- مساعدة ---------- */  function viewHelp() {
     return '<div class="card"><div class="ttl">إزاي تستخدم اللوحة</div>' +
       '<ol style="padding-inline-start:20px;margin:8px 0">' +
       '<li>اختار القسم من فوق (الأذكار / السنن / الفيديوهات / الإشعار / النصوص).</li>' +
@@ -746,6 +814,50 @@ var App = (function () {
     /* --- notice / strings --- */
     setNotice: function (k, v) { S.data.notice = S.data.notice || {}; S.data.notice[k] = v; mark(); },
     setString: function (k, v) { S.data.strings = S.data.strings || {}; S.data.strings[k] = v; mark(); },
+
+    /* --- notes --- */
+    setNoteDraft: function (v) { S.noteDraft = v; if (S.noteFromApp) S.noteFromApp = ''; },
+    addNote: function () {
+      var el = $('noteIn');
+      var txt = (el && el.value || S.noteFromApp || '').replace(/^\s+|\s+$/g, '');
+      if (!txt) return toast('اكتب الملاحظة الأول.', 'err');
+      if (txt.length > 1200) return toast('الملاحظة أطول من ١٢٠٠ حرف — اختصرها.', 'err');
+      if (S.noteBusy) return;
+      S.noteBusy = true;
+      var n = {
+        id: 'n-' + nowStamp() + '-' + Math.random().toString(36).slice(2, 6),
+        at: new Date().toISOString(),
+        text: txt,
+        status: 'new',
+        source: S.noteFromApp ? 'app' : 'panel',
+        appVersion: ''
+      };
+      S.notes = S.notes || { schemaVersion: 1, items: [] };
+      S.notes.items.unshift(n);
+      saveNotes('ملاحظة جديدة من ' + (n.source === 'app' ? 'التطبيق' : 'اللوحة')).then(function () {
+        S.noteBusy = false; S.noteFromApp = ''; S.noteDraft = '';
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}
+        render();
+        toast('اتحفظت الملاحظة ✅', 'ok');
+      }).catch(function (e) {
+        S.noteBusy = false;
+        S.notes.items = S.notes.items.filter(function (x) { return x.id !== n.id; });
+        toast('مش قادر أحفظ الملاحظة: ' + esc(e.message) + '. جرّب تاني.', 'err');
+      });
+    },
+    cycleNote: function (i) {
+      if (!S.notes || !S.notes.items[i]) return;
+      S.notes.items[i].status = STNEXT[S.notes.items[i].status] || 'read';
+      saveNotes('حالة ملاحظة').then(function () { render(); }, function (e) { toast('فشل: ' + esc(e.message), 'err'); });
+    },
+    delNote: function (i) {
+      if (!S.notes || !S.notes.items[i]) return;
+      if (!confirm('تحذف الملاحظة دي؟')) return;
+      var copy = S.notes.items.slice();
+      S.notes.items.splice(i, 1);
+      saveNotes('حذف ملاحظة').then(function () { render(); toast('اتحذفت.', 'ok'); },
+        function (e) { S.notes.items = copy; toast('فشل الحذف: ' + esc(e.message), 'err'); });
+    },
 
     /* --- publish --- */
     publish: publish,
