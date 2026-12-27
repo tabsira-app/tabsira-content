@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1512">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة تحكم تبصرة</title>
+<style>
+:root{
+  --bg:#0d1512; --bg2:#101c17; --card:#16241f; --card2:#1b2c26;
+  --line:rgba(216,179,94,.22); --line2:rgba(255,255,255,.09);
+  --gold:#d8b35e; --gold2:#f0d79a; --txt:#eaf1ec; --muted:#9fb0a8;
+  --ok:#4fbf8b; --warn:#e0a33e; --bad:#e2645c;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Naskh Arabic","Droid Arabic Naskh",Tahoma,sans-serif;
+  font-size:16px;line-height:1.6}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+a{color:var(--gold)}
+.wrap{max-width:820px;margin:0 auto;padding:0 12px}
+
+/* ===== top bar ===== */
+.top{position:sticky;top:0;z-index:50;background:linear-gradient(180deg,#0d1512 70%,rgba(13,21,18,.92));
+  border-bottom:1px solid var(--line2);padding:10px 0 8px}
+.top .row{display:flex;align-items:center;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.dot.dirty{background:var(--warn)}
+.dot.ok{background:var(--ok)}
+.dot.err{background:var(--bad)}
+.grow{flex:1}
+.meta{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* ===== buttons ===== */
+button{font-family:inherit;font-size:16px;border:0;border-radius:12px;cursor:pointer}
+.btn{background:var(--card2);color:var(--txt);border:1px solid var(--line2);
+  padding:12px 16px;min-height:48px;font-weight:600}
+.btn:active{transform:scale(.985)}
+.btn.gold{background:linear-gradient(180deg,#e2c274,#c9a24a);color:#20180a;border-color:transparent}
+.btn.ghost{background:transparent}
+.btn.bad{color:#ffd9d6;border-color:rgba(226,100,92,.5);background:rgba(226,100,92,.12)}
+.btn.sm{padding:8px 12px;min-height:40px;font-size:14px;font-weight:600}
+.btn.block{width:100%;display:block}
+.btn:disabled{opacity:.45}
+.icobtn{width:44px;height:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--card2);border:1px solid var(--line2);color:var(--txt);font-size:17px;border-radius:12px}
+
+/* ===== tabs ===== */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:10px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line2);
+  color:var(--muted);font-size:15px;font-weight:600;min-height:44px}
+.tab.on{background:rgba(216,179,94,.16);border-color:var(--line);color:var(--gold2)}
+
+/* ===== cards ===== */
+.card{background:var(--card);border:1px solid var(--line2);border-radius:var(--r);padding:14px;margin:10px 0}
+.card.tap{display:flex;align-items:center;gap:10px;min-height:60px;text-decoration:none;color:inherit}
+.card.tap:active{background:var(--card2)}
+.ttl{font-weight:700;font-size:16px}
+.sub{font-size:13px;color:var(--muted)}
+.num{background:rgba(216,179,94,.14);color:var(--gold2);border:1px solid var(--line);
+  border-radius:999px;padding:2px 10px;font-size:12px;flex:none}
+
+/* ===== forms ===== */
+label.f{display:block;font-size:13.5px;color:var(--muted);margin:12px 0 6px;font-weight:600}
+input[type=text],input[type=url],input[type=password],input[type=number],textarea,select{
+  width:100%;background:#0b1310;color:var(--txt);border:1px solid var(--line2);border-radius:12px;
+  padding:12px 14px;font-family:inherit;font-size:16px;min-height:48px;line-height:1.6}
+textarea{min-height:120px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(216,179,94,.12)}
+.row2{display:flex;gap:10px}
+.row2>*{flex:1}
+.hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+.sw{display:flex;align-items:center;gap:10px;min-height:52px}
+.sw input{width:26px;height:26px;min-height:26px;accent-color:#c9a24a}
+
+/* ===== item editor ===== */
+.item{border:1px solid var(--line2);border-radius:14px;padding:12px;margin:10px 0;background:var(--bg2)}
+.item .bar{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.item .bar .idx{font-size:12px;color:var(--muted);flex:1}
+.spacer{height:8px}
+
+/* ===== toast / banner ===== */
+.toast{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:200;
+  background:#1d2f28;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14.5px;
+  box-shadow:0 10px 24px rgba(0,0,0,.4);display:none}
+.toast.on{display:block}
+.toast.ok{border-color:rgba(79,191,139,.55)}
+.toast.err{border-color:rgba(226,100,92,.6)}
+
+/* ===== bottom bar ===== */
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(13,21,18,.97);
+  border-top:1px solid var(--line2);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.bottom .row{display:flex;gap:10px;max-width:820px;margin:0 auto}
+.bottom .btn{flex:1}
+
+/* ===== login ===== */
+.login{max-width:460px;margin:8vh auto;padding:0 14px}
+.login h1{font-size:22px;margin:0 0 6px}
+.badge{display:inline-block;font-size:12px;color:var(--gold2);background:rgba(216,179,94,.14);
+  border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin-bottom:10px}
+.warnbox{background:rgba(224,163,62,.1);border:1px solid rgba(224,163,62,.35);border-radius:14px;padding:12px;
+  font-size:13.5px;color:#f0dcb6;margin:12px 0}
+.okbox{background:rgba(79,191,139,.1);border:1px solid rgba(79,191,139,.35);border-radius:14px;padding:12px;
+  font-size:13.5px;color:#c8f0dd;margin:12px 0}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:7px 0;border-bottom:1px dashed var(--line2)}
+.kv:last-child{border:0}
+code{background:#0b1310;border:1px solid var(--line2);border-radius:8px;padding:2px 6px;font-size:13px;
+  direction:ltr;display:inline-block}
+pre{background:#0b1310;border:1px solid var(--line2);border-radius:12px;padding:12px;overflow:auto;font-size:13px;
+  direction:ltr;text-align:left}
+.empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:14.5px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="toast" id="toast"></div>
+<div class="bottom" id="bottom" style="display:none">
+  <div class="row">
+    <button class="btn gold" id="btnPublish" onclick="App.publish()">نشر التعديلات</button>
+    <button class="btn" id="btnReload" onclick="App.load(true)">تحديث</button>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   لوحة تحكم تبصرة — صفحة واحدة، بدون مكتبات
+   تعدّل content.json في مستودع tabsira-app/tabsira-content على GitHub
+   ===================================================================== */
+var App = (function () {
+  'use strict';
+
+  var OWNER = 'tabsira-app';
+  var REPO = 'tabsira-content';
+  var BRANCH = 'main';
+  var FILE = 'content.json';
+  var API = 'https://api.github.com/repos/' + OWNER + '/' + REPO;
+  var RAW = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH + '/' + FILE;
+  var K_TOKEN = 'tabsira.admin.token';
+  var K_PIN = 'tabsira.admin.pin';
+  var K_DRAFT = 'tabsira.admin.draft';
+  var K_UNLOCK = 'tabsira.admin.unlocked';
+  var K_LAST = 'tabsira.admin.last';
+
+  var S = {
+    token: '', pin: '', unlocked: false, data: null, sha: '',
+    tab: 'adhkar', catId: null, q: '', busy: false, dirty: false, lastPublish: null
+  };
+
+  /* ---------- tiny helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function ls(k, v) {
+    try {
+      if (v === undefined) { var r = localStorage.getItem(k); return r === null ? null : r; }
+      if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+    } catch (e) { return null; }
+  }
+  function toast(msg, kind) {
+    var t = $('toast');
+    t.className = 'toast on' + (kind ? ' ' + kind : '');
+    t.innerHTML = msg;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.className = 'toast'; }, kind === 'err' ? 9000 : 5000);
+  }
+  function b64(str) {
+    var bytes = new TextEncoder().encode(str), bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function unb64(b) {
+    var bin = atob(String(b || '').replace(/\s/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+  function nowStamp() {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' +
+      p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+  function arDate(iso) {
+    if (!iso) return '—';
+    try {
+      var d = new Date(iso);
+      return d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+    } catch (e) { return iso; }
+  }
+
+  /* ---------- GitHub API ---------- */
+  function api(path, opts) {
+    opts = opts || {};
+    opts.headers = Object.assign({
+      'Authorization': 'Bearer ' + S.token,
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    }, opts.headers || {});
+    return fetch(API + path, opts).then(function (r) {
+      return r.text().then(function (txt) {
+        var body = null;
+        try { body = txt ? JSON.parse(txt) : null; } catch (e) { body = null; }
+        if (!r.ok) {
+          var m = (body && (body.message || body.error)) || ('HTTP ' + r.status);
+          var err = new Error(m);
+          err.status = r.status;
+          throw err;
+        }
+        return body;
+      });
+    });
+  }
+
+  /* ---------- data plumbing ---------- */
+  function validate(data) {
+    var errs = [];
+    if (!data || typeof data !== 'object') return ['الملف فاضي أو مش JSON صحيح.'];
+    if (data.schemaVersion !== 1) errs.push('schemaVersion لازم تكون 1.');
+    var a = data.adhkar;
+    if (!a || !Array.isArray(a.categories) || !a.categories.length) errs.push('الأذكار: مفيش أي باب.');
+    else {
+      var ids = {};
+      a.categories.forEach(function (c, ci) {
+        if (typeof c.id !== 'number' || !isFinite(c.id)) errs.push('الأذكار: باب رقم ' + (ci + 1) + ' من غير id رقمي.');
+        if (ids[c.id]) errs.push('الأذكار: فيه بابين بنفس الرقم ' + c.id + '.');
+        ids[c.id] = 1;
+        if (!c.title || !String(c.title).trim()) errs.push('الأذكار: باب رقم ' + (ci + 1) + ' من غير عنوان.');
+        if (String(c.title || '').length > 160) errs.push('الأذكار: عنوان الباب طويل جدًا — «' + String(c.title).slice(0, 30) + '…».');
+        if (!Array.isArray(c.items)) errs.push('الأذكار: الباب «' + c.title + '» من غير قائمة أذكار.');
+        else c.items.forEach(function (it, ii) {
+          if (!it.t || !String(it.t).trim()) errs.push('الأذكار: «' + c.title + '» — الذكر رقم ' + (ii + 1) + ' فاضي.');
+          if (String(it.t || '').length > 6000) errs.push('الأذكار: «' + c.title + '» — الذكر رقم ' + (ii + 1) + ' أطول من 6000 حرف.');
+          var r = +it.r;
+          if (!isFinite(r) || r < 1 || r > 1000) errs.push('الأذكار: «' + c.title + '» — عدد المرات لازم رقم من 1 لـ1000.');
+        });
+      });
+    }
+    var su = data.sunan;
+    if (!su || !Array.isArray(su.items) || !su.items.length) errs.push('السنن: مفيش أي سنة.');
+    else su.items.forEach(function (it, i) {
+      if (!it.t || !String(it.t).trim()) errs.push('السنن: الحديث رقم ' + (i + 1) + ' فاضي.');
+      if (String(it.t || '').length > 6000) errs.push('السنن: الحديث رقم ' + (i + 1) + ' أطول من 6000 حرف.');
+      if (String(it.g || '').length > 200) errs.push('السنن: حكم المحدث رقم ' + (i + 1) + ' طويل جدًا.');
+    });
+    var v = data.videos;
+    if (v && v.items) v.items.forEach(function (it, i) {
+      if (!/^[A-Za-z0-9_-]{6,20}$/.test(String(it.id || ''))) errs.push('الفيديوهات: رقم الفيديو رقم ' + (i + 1) + ' مش صحيح (لازم زي qO06IkMFwQw).');
+      if (!it.t || !String(it.t).trim()) errs.push('الفيديوهات: عنوان الفيديو رقم ' + (i + 1) + ' فاضي.');
+    });
+    if (data.notice && data.notice.on && !String(data.notice.text || '').trim()) errs.push('الإشعار: مفعّل والنص فاضي.');
+    if (data.notice && String(data.notice.text || '').length > 600) errs.push('الإشعار: النص أطول من 600 حرف.');
+    var size = JSON.stringify(data).length;
+    if (size > 900000) errs.push('حجم الملف كبير جدًا (' + Math.round(size / 1024) + ' كيلوبايت).');
+    return errs;
+  }
+
+  function draftSave() {
+    try { ls(K_DRAFT, JSON.stringify({ at: Date.now(), data: S.data })); } catch (e) {}
+  }
+  function draftClear() { ls(K_DRAFT, null); }
+  function draftLoad() {
+    try {
+      var raw = ls(K_DRAFT); if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.data) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+
+  /* ---------- load / publish ---------- */
+  function load(showToast) {
+    if (!S.token) return renderLogin();
+    S.busy = true; renderTop();
+    api('/contents/' + FILE + '?ref=' + BRANCH).then(function (r) {
+      S.sha = r.sha;
+      var txt = unb64(r.content);
+      var data = JSON.parse(txt);
+      S.data = data;
+      S.dirty = false;
+      S.busy = false;
+      var d = draftLoad();
+      if (d && d.data && (+d.data.contentVersion || 0) === (+data.contentVersion || 0) &&
+          JSON.stringify(d.data) !== JSON.stringify(data)) {
+        S.data = d.data; S.dirty = true;
+        toast('رجّعت لك تعديلات مش منشورة كانت محفوظة على الجهاز. اضغط «نشر» لما تخلص.');
+      } else if (showToast) {
+        toast('تم تحديث البيانات من السيرفر.', 'ok');
+      }
+      render();
+    }).catch(function (e) {
+      S.busy = false;
+      if (e.status === 401) {
+        toast('المفتاح مرفوض (401). يمكن انتهت صلاحيته أو اتلغى. امسح المفتاح وسجّل واحد جديد.', 'err');
+        return renderLogin('المفتاح مرفوض من GitHub.');
+      }
+      if (e.status === 404) {
+        toast('مش لاقي ملف content.json في المستودع. راجع إن المفتاح على المستودع الصح.', 'err');
+        return renderLogin('مش لاقي الملف في المستودع.');
+      }
+      toast('مش قادر أجيب البيانات: ' + esc(e.message), 'err');
+      render();
+    });
+  }
+
+  function publish() {
+    if (S.busy || !S.data) return;
+    var errs = validate(S.data);
+    if (errs.length) {
+      toast('<b>مش هينشر — فيه ' + errs.length + ' مشكلة:</b><br>• ' + errs.slice(0, 6).map(esc).join('<br>• ') +
+        (errs.length > 6 ? '<br>… وكمان ' + (errs.length - 6) : ''), 'err');
+      return;
+    }
+    S.busy = true; renderTop();
+    var data = JSON.parse(JSON.stringify(S.data));
+    data.contentVersion = (+data.contentVersion || 0) + 1;
+    data.updatedAt = new Date().toISOString();
+    var body = JSON.stringify(data, null, 1);
+    var stamp = nowStamp();
+    var backupPath = 'backups/content-' + stamp + '.json';
+    var backupBody = JSON.stringify({
+      schemaVersion: 1,
+      note: 'نسخة احتياطية اتوماتيك قبل النشر — contentVersion قبل النشر: ' + (S.data.contentVersion || 0),
+      savedAt: new Date().toISOString(),
+      data: S.data
+    }, null, 1);
+
+    var msg = 'تحديث المحتوى من اللوحة — نسخة ' + data.contentVersion;
+
+    api('/contents/' + FILE, {
+      method: 'PUT',
+      body: JSON.stringify({ message: msg, content: b64(body), sha: S.sha, branch: BRANCH })
+    }).then(function (r) {
+      S.sha = r.content.sha;
+      S.data = data;
+      S.dirty = false;
+      draftClear();
+      S.lastPublish = { at: new Date().toISOString(), version: data.contentVersion, backup: backupPath };
+      ls(K_LAST, JSON.stringify(S.lastPublish));
+      // نسخة احتياطية (لو فشلت مش مشكلة، النشر نجح)
+      return api('/contents/' + backupPath, {
+        method: 'PUT',
+        body: JSON.stringify({ message: 'نسخة احتياطية قبل النشر — ' + stamp, content: b64(backupBody), branch: BRANCH })
+      }).catch(function () { return null; });
+    }).then(function () {
+      S.busy = false;
+      render();
+      toast('تم النشر ✅ نسخة <b>' + S.data.contentVersion + '</b>. التطبيق هيلاقيها أول ما يفتح النت. ' +
+        'صفحة GitHub هتتحدث في خلال دقيقة تقريبًا.', 'ok');
+      // تأكيد من السيرفر
+      setTimeout(function () { verifyPublish(data.contentVersion); }, 4000);
+    }).catch(function (e) {
+      S.busy = false; render();
+      toast('النشر فشل: ' + esc(e.message) + '. تعديلاتك لسه محفوظة على الجهاز، جرّب تاني.', 'err');
+      draftSave();
+    });
+  }
+
+  function verifyPublish(ver) {
+    api('/contents/' + FILE + '?ref=' + BRANCH).then(function (r) {
+      var d = JSON.parse(unb64(r.content));
+      if ((+d.contentVersion || 0) === ver) toast('اتأكدت من السيرفر: النسخة ' + ver + ' هي اللي مرفوعة ✅', 'ok');
+      else toast('السيرفر لسه بيقول نسخة ' + d.contentVersion + '. راجع كمان شوية.', 'err');
+    }).catch(function () {});
+  }
+
+  function listBackups() {
+    return api('/contents/backups?ref=' + BRANCH).then(function (r) {
+      return (r || []).filter(function (f) { return /^content-.*\.json$/.test(f.name); })
+        .sort(function (a, b) { return a.name < b.name ? 1 : -1; }).slice(0, 20);
+    }).catch(function () { return []; });
+  }
+
+  function restore(path) {
+    if (!confirm('استرجاع النسخة ' + path + '؟ التعديلات الحالية هتتستبدل.')) return;
+    S.busy = true; renderTop();
+    api('/contents/' + path + '?ref=' + BRANCH).then(function (r) {
+      var obj = JSON.parse(unb64(r.content));
+      var data = obj.data || obj;
+      var errs = validate(data);
+      if (errs.length) throw new Error('النسخة دي مش صالحة: ' + errs[0]);
+      S.data = data; S.dirty = true; S.busy = false;
+      render();
+      toast('اترجعت النسخة القديمة في اللوحة. اضغط «نشر» عشان تنزل للتطبيق.', 'ok');
+    }).catch(function (e) {
+      S.busy = false; render();
+      toast('الاسترجاع فشل: ' + esc(e.message), 'err');
+    });
+  }
+
+  /* ================= RENDER ================= */
+  function renderLogin(err) {
+    $('bottom').style.display = 'none';
+    var saved = ls(K_TOKEN);
+    var hasPin = !!ls(K_PIN);
+    $('root').innerHTML =
+      '<div class="login">' +
+        '<div class="badge">لوحة تحكم تبصرة</div>' +
+        '<h1>الدخول للوحة</h1>' +
+        '<p class="sub">هنا بتعدل محتوى التطبيق (الأذكار، السنن، الفيديوهات، الإشعار، النصوص) وبعدها تنشر.</p>' +
+        (err ? '<div class="warnbox">' + esc(err) + '</div>' : '') +
+        (saved ?
+          '<div class="card"><div class="ttl">المفتاح محفوظ على الجهاز</div>' +
+          '<p class="sub">اضغط دخول، وهيسألك الرقم السري لو كنت حاطه.</p>' +
+          '<div class="spacer"></div><button class="btn gold block" onclick="App.openWithSaved()">دخول</button></div>' +
+          '<div class="card"><div class="sub">عايز تحط مفتاح جديد؟</div>' +
+          '<div class="spacer"></div><button class="btn block" onclick="App.resetToken()">مسح المفتاح وإدخال مفتاح جديد</button></div>'
+          :
+          '<div class="card">' +
+            '<label class="f">مفتاح GitHub (المرة الأولى بس)</label>' +
+            '<input type="password" id="inTok" placeholder="github_pat_..." autocomplete="off" spellcheck="false" dir="ltr">' +
+            '<p class="hint">المفتاح ده بيقدر يعدل ملفات مستودع <code>tabsira-content</code> بس. بيتحفظ في متصفحك أنت، ومش بيتبعت لأي مكان تاني.</p>' +
+            '<div class="spacer"></div>' +
+            '<label class="f">رقم سري للوحة (اختياري — 4 أرقام)</label>' +
+            '<input type="password" id="inPin" inputmode="numeric" maxlength="4" placeholder="••••" dir="ltr">' +
+            '<p class="hint">بيمنع أي حد يفتح اللوحة من جهازك بالغلط. الحماية الحقيقية هي المفتاح.</p>' +
+            '<div class="spacer"></div>' +
+            '<button class="btn gold block" onclick="App.firstLogin()">حفظ ودخول</button>' +
+          '</div>') +
+        '<div class="card"><div class="ttl">محتاج المفتاح؟</div>' +
+          '<p class="sub">المفتاح بيتبعت لك في رسالة لوحده. لو ضاع، قول للمساعد يعمل واحد جديد.</p></div>' +
+      '</div>';
+  }
+
+  function renderPin() {
+    $('bottom').style.display = 'none';
+    $('root').innerHTML =
+      '<div class="login"><div class="badge">لوحة تحكم تبصرة</div><h1>الرقم السري</h1>' +
+      '<div class="card"><input type="password" id="inPin2" inputmode="numeric" maxlength="4" placeholder="••••" dir="ltr">' +
+      '<div class="spacer"></div><button class="btn gold block" onclick="App.checkPin()">دخول</button></div></div>';
+  }
+
+  function tabsBar() {
+    var t = [['adhkar', 'الأذكار'], ['sunan', 'السنن'], ['videos', 'الفيديوهات'],
+      ['notice', 'الإشعار'], ['strings', 'النصوص'], ['backups', 'النسخ'], ['help', 'مساعدة']];
+    return '<div class="tabs">' + t.map(function (x) {
+      return '<button class="tab' + (S.tab === x[0] ? ' on' : '') + '" onclick="App.tab(\'' + x[0] + '\')">' + x[1] + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function renderTop() {
+    var el = $('topbar');
+    if (!el) return;
+    var cls = S.busy ? '' : (S.dirty ? 'dirty' : 'ok');
+    el.innerHTML =
+      '<div class="wrap"><div class="row">' +
+        '<span class="dot ' + cls + '"></span>' +
+        '<div class="brand">تبصرة — المحتوى</div>' +
+        '<span class="grow"></span>' +
+        '<span class="num">نسخة ' + ((S.data && S.data.contentVersion) || '—') + '</span>' +
+      '</div>' +
+      '<div class="meta">' + (S.busy ? 'بشتغل…' : (S.dirty ? 'فيه تعديلات مش منشورة' : 'كله منشور ومتظبط')) +
+      (S.data && S.data.updatedAt ? ' · آخر نشر: ' + esc(arDate(S.data.updatedAt)) : '') + '</div>' +
+      tabsBar() + '</div>';
+  }
+
+  function render() {
+    if (!S.data) return;
+    var body = '';
+    if (S.tab === 'adhkar') body = S.catId ? viewCat(S.catId) : viewAdhkar();
+    else if (S.tab === 'sunan') body = viewSunan();
+    else if (S.tab === 'videos') body = viewVideos();
+    else if (S.tab === 'notice') body = viewNotice();
+    else if (S.tab === 'strings') body = viewStrings();
+    else if (S.tab === 'backups') body = viewBackups();
+    else body = viewHelp();
+
+    $('root').innerHTML = '<div class="top" id="topbar"></div><div class="wrap">' + body + '</div>';
+    renderTop();
+    $('bottom').style.display = 'block';
+    var b = $('btnPublish');
+    b.disabled = S.busy || !S.dirty;
+    b.textContent = S.dirty ? 'نشر التعديلات' : 'مفيش تعديلات';
+  }
+
+  /* ---------- الأذكار ---------- */
+  function viewAdhkar() {
+    var cats = S.data.adhkar.categories;
+    var total = cats.reduce(function (n, c) { return n + c.items.length; }, 0);
+    var q = S.q.trim();
+    var list = q ? cats.filter(function (c) { return c.title.indexOf(q) > -1; }) : cats;
+    return '<div class="card"><div class="ttl">الأبواب</div>' +
+      '<div class="sub">' + cats.length + ' باب · ' + total + ' ذكر</div>' +
+      '<div class="spacer"></div>' +
+      '<input type="text" id="q" placeholder="دوّر على باب…" value="' + esc(S.q) + '" oninput="App.search(this.value)">' +
+      '<div class="spacer"></div>' +
+      '<button class="btn block" onclick="App.addCat()">+ باب جديد</button></div>' +
+      (list.length ? list.map(function (c) {
+        return '<div class="card tap" onclick="App.openCat(' + c.id + ')">' +
+          '<div style="flex:1"><div class="ttl">' + esc(c.title) + '</div>' +
+          '<div class="sub">' + c.items.length + ' ذكر</div></div>' +
+          '<span class="num">#' + c.id + '</span><span style="color:var(--muted)">‹</span></div>';
+      }).join('') : '<div class="empty">مفيش باب بالاسم ده.</div>');
+  }
+
+  function viewCat(id) {
+    var c = null;
+    S.data.adhkar.categories.forEach(function (x) { if (x.id === id) c = x; });
+    if (!c) { S.catId = null; return viewAdhkar(); }
+    var h = '<div class="card">' +
+      '<button class="btn sm ghost" onclick="App.closeCat()">→ كل الأبواب</button>' +
+      '<label class="f">عنوان الباب</label>' +
+      '<input type="text" value="' + esc(c.title) + '" oninput="App.setCatTitle(' + id + ',this.value)">' +
+      '<div class="spacer"></div>' +
+      '<div class="row2"><button class="btn" onclick="App.addItem(' + id + ')">+ ذكر جديد</button>' +
+      '<button class="btn bad" onclick="App.delCat(' + id + ')">حذف الباب</button></div>' +
+      '</div>';
+    if (!c.items.length) h += '<div class="empty">الباب فاضي. اضغط «+ ذكر جديد».</div>';
+    c.items.forEach(function (it, i) {
+      h += '<div class="item">' +
+        '<div class="bar"><span class="idx">ذكر ' + (i + 1) + ' من ' + c.items.length + '</span>' +
+        '<button class="icobtn" onclick="App.moveItem(' + id + ',' + i + ',-1)" ' + (i === 0 ? 'disabled' : '') + '>↑</button>' +
+        '<button class="icobtn" onclick="App.moveItem(' + id + ',' + i + ',1)" ' + (i === c.items.length - 1 ? 'disabled' : '') + '>↓</button>' +
+        '<button class="icobtn" onclick="App.delItem(' + id + ',' + i + ')" style="color:#ffb3ae">✕</button></div>' +
+        '<textarea oninput="App.setItemText(' + id + ',' + i + ',this.value)" placeholder="نص الذكر">' + esc(it.t) + '</textarea>' +
+        '<label class="f">عدد المرات</label>' +
+        '<input type="number" inputmode="numeric" min="1" max="1000" value="' + (+it.r || 1) + '" oninput="App.setItemR(' + id + ',' + i + ',this.value)">' +
+        '</div>';
+    });
+    return h;
+  }
+
+  /* ---------- السنن ---------- */
+  function viewSunan() {
+    var items = S.data.sunan.items;
+    var h = '<div class="card"><div class="ttl">السنن والأحاديث</div>' +
+      '<div class="sub">' + items.length + ' حديث · المصدر: ' + esc(S.data.sunan.source || '') + '</div>' +
+      '<div class="spacer"></div><button class="btn block" onclick="App.addSunan()">+ حديث جديد</button></div>';
+    items.forEach(function (it, i) {
+      h += '<div class="item">' +
+        '<div class="bar"><span class="idx">حديث ' + (i + 1) + ' من ' + items.length + '</span>' +
+        '<button class="icobtn" onclick="App.moveSunan(' + i + ',-1)" ' + (i === 0 ? 'disabled' : '') + '>↑</button>' +
+        '<button class="icobtn" onclick="App.moveSunan(' + i + ',1)" ' + (i === items.length - 1 ? 'disabled' : '') + '>↓</button>' +
+        '<button class="icobtn" onclick="App.delSunan(' + i + ')" style="color:#ffb3ae">✕</button></div>' +
+        '<textarea oninput="App.setSunan(' + i + ',\'t\',this.value)" placeholder="نص الحديث">' + esc(it.t) + '</textarea>' +
+        '<label class="f">حكم المحدث (زي: إسناده صحيح)</label>' +
+        '<input type="text" value="' + esc(it.g || '') + '" oninput="App.setSunan(' + i + ',\'g\',this.value)">' +
+        '<label class="f">المصدر (زي: صحيح البخاري — ٢٤٤)</label>' +
+        '<input type="text" value="' + esc(it.s || '') + '" oninput="App.setSunan(' + i + ',\'s\',this.value)">' +
+        '<label class="f">الموضوع (اختياري)</label>' +
+        '<input type="text" value="' + esc(it.q || '') + '" oninput="App.setSunan(' + i + ',\'q\',this.value)">' +
+        '</div>';
+    });
+    return h;
+  }
+
+  /* ---------- الفيديوهات ---------- */
+  function viewVideos() {
+    var items = S.data.videos.items || [];
+    var h = '<div class="card"><div class="ttl">فيديوهات القناة</div>' +
+      '<div class="sub">' + items.length + ' فيديو · بتظهر في الرئيسية كأحدث الفيديوهات</div>' +
+      '<div class="spacer"></div><button class="btn block" onclick="App.addVideo()">+ فيديو جديد</button>' +
+      '<p class="hint">رقم الفيديو هو الجزء اللي بعد <code>watch?v=</code> في لينك يوتيوب.</p></div>';
+    items.forEach(function (it, i) {
+      h += '<div class="item">' +
+        '<div class="bar"><span class="idx">فيديو ' + (i + 1) + '</span>' +
+        '<button class="icobtn" onclick="App.moveVideo(' + i + ',-1)" ' + (i === 0 ? 'disabled' : '') + '>↑</button>' +
+        '<button class="icobtn" onclick="App.moveVideo(' + i + ',1)" ' + (i === items.length - 1 ? 'disabled' : '') + '>↓</button>' +
+        '<button class="icobtn" onclick="App.delVideo(' + i + ')" style="color:#ffb3ae">✕</button></div>' +
+        (it.id ? '<img src="https://i.ytimg.com/vi/' + esc(it.id) + '/mqdefault.jpg" alt="" style="width:100%;border-radius:12px;margin-bottom:8px" onerror="this.style.display=\'none\'">' : '') +
+        '<label class="f">رقم الفيديو</label>' +
+        '<input type="text" dir="ltr" value="' + esc(it.id || '') + '" oninput="App.setVideo(' + i + ',\'id\',this.value)">' +
+        '<label class="f">العنوان</label>' +
+        '<input type="text" value="' + esc(it.t || '') + '" oninput="App.setVideo(' + i + ',\'t\',this.value)">' +
+        '<label class="f">التاريخ (اختياري)</label>' +
+        '<input type="text" dir="ltr" value="' + esc(it.d || '') + '" placeholder="2026-12-26" oninput="App.setVideo(' + i + ',\'d\',this.value)">' +
+        '</div>';
+    });
+    return h;
+  }
+
+  /* ---------- الإشعار ---------- */
+  function viewNotice() {
+    var n = S.data.notice || (S.data.notice = { on: false, text: '', btn: '', url: '' });
+    return '<div class="card"><div class="ttl">إشعار على شاشة البداية</div>' +
+      '<p class="sub">بيظهر كارت صغير في الرئيسية والأذكار والكتب. لو قافل، مفيش حاجة بتظهر.</p>' +
+      '<div class="sw"><input type="checkbox" id="nOn" ' + (n.on ? 'checked' : '') + ' onchange="App.setNotice(\'on\',this.checked)">' +
+      '<label for="nOn">الإشعار شغال</label></div>' +
+      '<label class="f">نص الإشعار</label>' +
+      '<textarea oninput="App.setNotice(\'text\',this.value)" placeholder="مثال: نزلت نسخة جديدة من تبصرة فيها المصحف بالخط العثماني.">' + esc(n.text || '') + '</textarea>' +
+      '<label class="f">نص الزرار (اختياري)</label>' +
+      '<input type="text" value="' + esc(n.btn || '') + '" placeholder="شوف الجديد" oninput="App.setNotice(\'btn\',this.value)">' +
+      '<label class="f">لينك الزرار (اختياري)</label>' +
+      '<input type="url" dir="ltr" value="' + esc(n.url || '') + '" placeholder="https://tabsira-app.github.io/" oninput="App.setNotice(\'url\',this.value)">' +
+      '<div class="warnbox">ده إشعار المحتوى. إشعار «فيه نسخة جديدة» اللي بيقرأ <code>version.json</code> بيفضل شغال لوحده.</div>' +
+      '</div>';
+  }
+
+  /* ---------- النصوص ---------- */
+  function viewStrings() {
+    var s = S.data.strings || (S.data.strings = {});
+    return '<div class="card"><div class="ttl">نصوص قصيرة</div>' +
+      '<p class="sub">النصوص الثابتة اللي بتظهر جوه التطبيق.</p>' +
+      '<label class="f">ملاحظة الأذان (شاشة الصوت)</label>' +
+      '<textarea oninput="App.setString(\'adhanNote\',this.value)">' + esc(s.adhanNote || '') + '</textarea>' +
+      '<p class="hint">سيبها زي ما هي لو مش متأكد — دي فيها معلومات الترخيص.</p>' +
+      '</div>';
+  }
+
+  /* ---------- النسخ ---------- */
+  function viewBackups() {
+    return '<div class="card"><div class="ttl">النسخ الاحتياطية</div>' +
+      '<p class="sub">كل نشرة بتعمل نسخة تلقائيًا. تقدر ترجع لأي واحدة.</p>' +
+      '<div class="spacer"></div><button class="btn block" onclick="App.loadBackups()">اعرض النسخ</button>' +
+      '<div id="bkList"></div></div>';
+  }
+
+  /* ---------- مساعدة ---------- */
+  function viewHelp() {
+    return '<div class="card"><div class="ttl">إزاي تستخدم اللوحة</div>' +
+      '<ol style="padding-inline-start:20px;margin:8px 0">' +
+      '<li>اختار القسم من فوق (الأذكار / السنن / الفيديوهات / الإشعار / النصوص).</li>' +
+      '<li>عدّل، زوّد، امسح، أو رتّب بالسهام ↑↓.</li>' +
+      '<li>اضغط <b>نشر التعديلات</b> تحت.</li>' +
+      '<li>التطبيق عنده يظهر التعديل أول ما يفتح والنت شغال (بيحمّل المحتوى مرة ويحفظه للعمل بدون إنترنت).</li>' +
+      '</ol>' +
+      '<div class="okbox">اللي بيتغير من هنا فورًا: نصوص الأذكار والسنن والفيديوهات والإشعار والنصوص. ' +
+      'اللي <b>لسه محتاج بناء نسخة APK جديدة</b>: أي تغيير في الشكل، الألوان، الشاشات، الأصوات، أو كود التطبيق.</div>' +
+      '</div>' +
+      '<div class="card"><div class="ttl">أمان</div>' +
+      '<p class="sub">المفتاح محفوظ في متصفح التابلت بس، وبيقدر يعدل مستودع <code>tabsira-content</code> لوحده — ' +
+      'مش بيقدر يلمس صفحة التحميل ولا ملف الـAPK.</p>' +
+      '<div class="spacer"></div><button class="btn bad block" onclick="App.forget()">امسح المفتاح من الجهاز</button>' +
+      '<p class="hint">بعد المسح هتحتاج مفتاح جديد تدخله.</p></div>' +
+      '<div class="card"><div class="ttl">لو حصلت مشكلة</div>' +
+      '<p class="sub">لو النشر قال «فشل»: التعديلات لسه محفوظة على الجهاز، وترجع تلاقيها لما تفتح اللوحة تاني. ' +
+      'ولو حصل لبس، ارجع لتبويب <b>النسخ</b> واسترجع نسخة قديمة.</p></div>';
+  }
+
+  /* ================= ACTIONS ================= */
+  function mark() { S.dirty = true; draftSave(); renderTop(); var b = $('btnPublish'); if (b) { b.disabled = false; b.textContent = 'نشر التعديلات'; } }
+
+  return {
+    /* --- auth --- */
+    firstLogin: function () {
+      var t = ($('inTok') && $('inTok').value || '').trim();
+      var p = ($('inPin') && $('inPin').value || '').trim();
+      if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(t)) {
+        return toast('المفتاح شكله مش صح. لازم يبدأ بـ github_pat_', 'err');
+      }
+      if (p && !/^\d{4}$/.test(p)) return toast('الرقم السري لازم 4 أرقام، أو سيبه فاضي.', 'err');
+      S.token = t; S.pin = p; S.unlocked = true;
+      ls(K_TOKEN, t); ls(K_PIN, p || null); ls(K_UNLOCK, '1');
+      load(false);
+    },
+    openWithSaved: function () {
+      S.token = ls(K_TOKEN) || '';
+      S.pin = ls(K_PIN) || '';
+      if (!S.token) return renderLogin();
+      if (S.pin && ls(K_UNLOCK) !== '1') return renderPin();
+      S.unlocked = true;
+      load(false);
+    },
+    checkPin: function () {
+      var v = ($('inPin2') && $('inPin2').value || '').trim();
+      if (v !== S.pin) return toast('الرقم السري غلط.', 'err');
+      ls(K_UNLOCK, '1');
+      S.unlocked = true; load(false);
+    },
+    resetToken: function () { ls(K_TOKEN, null); ls(K_PIN, null); ls(K_UNLOCK, null); renderLogin(); },
+    forget: function () {
+      if (!confirm('تمسح المفتاح من الجهاز؟')) return;
+      ls(K_TOKEN, null); ls(K_PIN, null); ls(K_UNLOCK, null);
+      S.token = ''; S.data = null; renderLogin();
+    },
+
+    /* --- nav --- */
+    tab: function (t) { S.tab = t; S.catId = null; S.q = ''; render(); },
+    search: function (v) { S.q = v; var box = $('q'); var pos = box ? box.selectionStart : 0; render(); var b2 = $('q'); if (b2) { b2.focus(); try { b2.setSelectionRange(pos, pos); } catch (e) {} } },
+    openCat: function (id) { S.catId = id; render(); },
+    closeCat: function () { S.catId = null; render(); },
+
+    /* --- adhkar --- */
+    setCatTitle: function (id, v) {
+      S.data.adhkar.categories.forEach(function (c) { if (c.id === id) c.title = v; }); mark();
+    },
+    addCat: function () {
+      var max = 0;
+      S.data.adhkar.categories.forEach(function (c) { if (+c.id > max) max = +c.id; });
+      var id = Math.max(max + 1, 200);
+      S.data.adhkar.categories.unshift({ id: id, title: 'باب جديد', items: [{ t: '', r: 1 }] });
+      S.catId = id; mark(); render();
+    },
+    delCat: function (id) {
+      var c = null; S.data.adhkar.categories.forEach(function (x) { if (x.id === id) c = x; });
+      if (!c) return;
+      if (!confirm('تحذف باب «' + c.title + '» وكل اللي جواه (' + c.items.length + ' ذكر)؟')) return;
+      S.data.adhkar.categories = S.data.adhkar.categories.filter(function (x) { return x.id !== id; });
+      S.catId = null; mark(); render();
+    },
+    addItem: function (id) {
+      S.data.adhkar.categories.forEach(function (c) {
+        if (c.id === id) c.items.push({ t: '', r: 1 });
+      });
+      mark(); render();
+      setTimeout(function () { window.scrollTo(0, document.body.scrollHeight); }, 50);
+    },
+    delItem: function (id, i) {
+      if (!confirm('تحذف الذكر ده؟')) return;
+      S.data.adhkar.categories.forEach(function (c) { if (c.id === id) c.items.splice(i, 1); });
+      mark(); render();
+    },
+    moveItem: function (id, i, d) {
+      S.data.adhkar.categories.forEach(function (c) {
+        if (c.id !== id) return;
+        var j = i + d; if (j < 0 || j >= c.items.length) return;
+        var t = c.items[i]; c.items[i] = c.items[j]; c.items[j] = t;
+      });
+      mark(); render();
+    },
+    setItemText: function (id, i, v) {
+      S.data.adhkar.categories.forEach(function (c) { if (c.id === id && c.items[i]) c.items[i].t = v; }); mark();
+    },
+    setItemR: function (id, i, v) {
+      var r = parseInt(v, 10); if (!isFinite(r)) r = 1; if (r < 1) r = 1; if (r > 1000) r = 1000;
+      S.data.adhkar.categories.forEach(function (c) { if (c.id === id && c.items[i]) c.items[i].r = r; }); mark();
+    },
+
+    /* --- sunan --- */
+    addSunan: function () { S.data.sunan.items.unshift({ t: '', g: '', s: '', q: '' }); mark(); render(); },
+    delSunan: function (i) { if (!confirm('تحذف الحديث ده؟')) return; S.data.sunan.items.splice(i, 1); mark(); render(); },
+    moveSunan: function (i, d) {
+      var L = S.data.sunan.items, j = i + d; if (j < 0 || j >= L.length) return;
+      var t = L[i]; L[i] = L[j]; L[j] = t; mark(); render();
+    },
+    setSunan: function (i, k, v) { if (S.data.sunan.items[i]) { S.data.sunan.items[i][k] = v; mark(); } },
+
+    /* --- videos --- */
+    addVideo: function () { (S.data.videos.items = S.data.videos.items || []).unshift({ id: '', t: '', d: '' }); mark(); render(); },
+    delVideo: function (i) { if (!confirm('تحذف الفيديو ده؟')) return; S.data.videos.items.splice(i, 1); mark(); render(); },
+    moveVideo: function (i, d) {
+      var L = S.data.videos.items, j = i + d; if (j < 0 || j >= L.length) return;
+      var t = L[i]; L[i] = L[j]; L[j] = t; mark(); render();
+    },
+    setVideo: function (i, k, v) {
+      if (!S.data.videos.items[i]) return;
+      if (k === 'id') v = String(v).trim().replace(/.*[?&]v=/, '').replace(/[^A-Za-z0-9_-]/g, '');
+      S.data.videos.items[i][k] = v; mark();
+    },
+
+    /* --- notice / strings --- */
+    setNotice: function (k, v) { S.data.notice = S.data.notice || {}; S.data.notice[k] = v; mark(); },
+    setString: function (k, v) { S.data.strings = S.data.strings || {}; S.data.strings[k] = v; mark(); },
+
+    /* --- publish --- */
+    publish: publish,
+    load: load,
+
+    /* --- backups --- */
+    loadBackups: function () {
+      var box = $('bkList'); box.innerHTML = '<div class="empty">بجيب النسخ…</div>';
+      listBackups().then(function (files) {
+        if (!files.length) { box.innerHTML = '<div class="empty">مفيش نسخ لسه.</div>'; return; }
+        box.innerHTML = files.map(function (f) {
+          var name = f.name.replace(/^content-|\.json$/g, '');
+          return '<div class="card"><div class="ttl" dir="ltr" style="text-align:left">' + esc(name) + '</div>' +
+            '<div class="sub">' + Math.round((f.size || 0) / 1024) + ' كيلوبايت</div>' +
+            '<div class="spacer"></div><button class="btn sm block" onclick="App.restore(\'' + esc(f.path) + '\')">استرجاع النسخة دي</button></div>';
+        }).join('');
+      });
+    },
+    restore: restore
+  };
+})();
+
+/* ---- boot ---- */
+(function () {
+  var tok = null;
+  try { tok = localStorage.getItem('tabsira.admin.token'); } catch (e) {}
+  if (!tok) { App.resetToken(); return; }
+  App.openWithSaved();
+})();
+</script>
+</body>
+</html>
