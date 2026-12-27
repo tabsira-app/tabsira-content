@@ -262,10 +262,117 @@
     });
   }
 
+  /* ---------- ملاحظات المستخدم من داخل التطبيق ---------- */
+  var PANEL = 'https://tabsira-app.github.io/tabsira-content/admin/';
+  var K_NOTES = 'tabsira.notes.v1';
+
+  function notesList() {
+    try { var r = read(K_NOTES); return r ? JSON.parse(r) : []; } catch (e) { return []; }
+  }
+  function notesSave(l) { store(K_NOTES, JSON.stringify(l.slice(0, 30))); }
+
+  function openPanel(text) {
+    var url = PANEL + '#note=' + encodeURIComponent(text);
+    try { window.open(url, '_blank'); return true; } catch (e) {}
+    try { location.href = url; return true; } catch (e) {}
+    return false;
+  }
+
+  function modal() {
+    if (document.getElementById('tabsiraNoteBox')) return;
+    var saved = notesList();
+    var pending = saved.filter(function (n) { return !n.sent; }).length;
+    var d = document.createElement('div');
+    d.id = 'tabsiraNoteBox';
+    d.setAttribute('dir', 'rtl');
+    d.style.cssText = 'position:fixed;inset:0;z-index:5000;background:rgba(4,10,8,.72);display:flex;' +
+      'align-items:flex-end;justify-content:center;padding:0';
+    d.innerHTML =
+      '<div style="width:100%;max-width:560px;background:#12211c;border:1px solid rgba(216,179,94,.35);' +
+      'border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));' +
+      'color:#eaf1ec;font-family:inherit">' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">' +
+          '<div style="flex:1;font-weight:700;font-size:16px">ملاحظاتك وتعديلاتك</div>' +
+          '<button id="tabsiraNoteX" style="border:0;background:rgba(255,255,255,.08);color:#c9d7cf;' +
+          'border-radius:10px;padding:8px 12px;font-family:inherit;font-size:14px">إغلاق</button></div>' +
+        '<div style="font-size:13px;color:#9fb0a8;line-height:1.8;margin-bottom:8px">' +
+          'اكتب اللي عايز تغيره أو تضيفه. هيتفتح في لوحة التحكم في المتصفح، وتضغط هناك «حفظ الملاحظة».' +
+          (pending ? '<br>عندك ' + pending + ' ملاحظة لسه ما اتبعتتش.' : '') + '</div>' +
+        '<textarea id="tabsiraNoteText" style="width:100%;min-height:130px;background:#0b1310;color:#eaf1ec;' +
+          'border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px;font-family:inherit;' +
+          'font-size:16px;line-height:1.7" maxlength="1200" placeholder="مثال: عايز أغير لون بطاقة الأذكار، أو ضيف ذكر جديد…"></textarea>' +
+        '<div style="display:flex;gap:8px;margin-top:12px">' +
+          '<button id="tabsiraNoteSend" style="flex:1;border:0;background:linear-gradient(180deg,#e2c274,#c9a24a);' +
+          'color:#20180a;border-radius:14px;padding:14px;font-family:inherit;font-weight:700;font-size:15px">إرسال</button>' +
+          (pending ? '<button id="tabsiraNoteAgain" style="border:0;background:rgba(255,255,255,.08);color:#c9d7cf;' +
+            'border-radius:14px;padding:14px;font-family:inherit;font-size:14px">إرسال اللي محفوظ</button>' : '') +
+        '</div></div>';
+    document.body.appendChild(d);
+    var close = function () { if (d.parentNode) d.parentNode.removeChild(d); };
+    document.getElementById('tabsiraNoteX').onclick = close;
+    d.onclick = function (ev) { if (ev.target === d) close(); };
+    var again = document.getElementById('tabsiraNoteAgain');
+    if (again) again.onclick = function () {
+      var one = notesList().filter(function (n) { return !n.sent; })[0];
+      if (!one) return;
+      openPanel(one.text);
+      one.sent = 1; notesSave(notesList().map(function (x) { return x.id === one.id ? one : x; }));
+      close();
+    };
+    document.getElementById('tabsiraNoteSend').onclick = function () {
+      var ta = document.getElementById('tabsiraNoteText');
+      var txt = String(ta.value || '').replace(/^\s+|\s+$/g, '');
+      if (!txt) { try { ta.focus(); } catch (e) {} return; }
+      var l = notesList();
+      l.unshift({ id: 'n-' + Date.now(), at: new Date().toISOString(), text: txt, sent: 0 });
+      notesSave(l);
+      var ok = openPanel(txt);
+      if (ok) { l[0].sent = 1; notesSave(l); }
+      close();
+    };
+  }
+
+  function injectNotesRow() {
+    try {
+      if (route() !== 'settings') return;
+      var app = document.getElementById('app');
+      if (!app || document.getElementById('tabsiraNotesRow')) return;
+      var row = document.createElement('div');
+      row.className = 'sgroup';
+      row.id = 'tabsiraNotesRow';
+      row.innerHTML = '<a class="srow" href="javascript:void 0" id="tabsiraNotesOpen">' +
+        '<span class="nm">اكتب ملاحظاتك هنا أو تعديلاتك<small>توصل للمساعد وتتحفظ في لوحة التحكم</small></span>' +
+        '<span class="chev">›</span></a>';
+      var groups = app.querySelectorAll('.sgroup');
+      if (groups.length) {
+        var last = groups[groups.length - 1];
+        if (last.parentNode) last.parentNode.insertBefore(row, last.nextSibling);
+      } else app.appendChild(row);
+      var a = document.getElementById('tabsiraNotesOpen');
+      if (a) a.onclick = function (ev) { try { ev.preventDefault(); } catch (e) {} modal(); };
+    } catch (e) {}
+  }
+
+  function watchSettings() {
+    try {
+      var app = document.getElementById('app');
+      if (!app || !window.MutationObserver) return;
+      var t = null;
+      var mo = new MutationObserver(function () {
+        if (t) clearTimeout(t);
+        t = setTimeout(injectNotesRow, 120);
+      });
+      mo.observe(app, { childList: true, subtree: false });
+      window.addEventListener('hashchange', function () { setTimeout(injectNotesRow, 200); });
+    } catch (e) {}
+  }
+
   /* ---------- التشغيل ---------- */
   function start() {
     setTimeout(pull, 2500);
     setTimeout(showNotice, 3600);
+    setTimeout(watchSettings, 800);
+    setTimeout(injectNotesRow, 1200);
     try {
       window.addEventListener('hashchange', function () { setTimeout(showNotice, 400); });
     } catch (e) {}
