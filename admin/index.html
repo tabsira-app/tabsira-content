@@ -273,7 +273,10 @@ var App = (function () {
   }
 
   function draftSave() {
-    try { ls(K_DRAFT, JSON.stringify({ at: Date.now(), data: S.data })); } catch (e) {}
+    if (draftSave._t) clearTimeout(draftSave._t);
+    draftSave._t = setTimeout(function () {
+      try { ls(K_DRAFT, JSON.stringify({ at: Date.now(), data: S.data })); } catch (e) {}
+    }, 1500);
   }
   function draftClear() { ls(K_DRAFT, null); }
   function draftLoad() {
@@ -701,7 +704,12 @@ var App = (function () {
   }
 
   /* ================= ACTIONS ================= */
-  function mark() { S.dirty = true; draftSave(); renderTop(); var b = $('btnPublish'); if (b) { b.disabled = false; b.textContent = 'نشر التعديلات'; } }
+  function mark() {
+    S.dirty = true; draftSave();
+    if (!mark._t) mark._t = setTimeout(function () { mark._t = null; renderTop(); }, 400);
+    var b = $('btnPublish');
+    if (b) { b.disabled = false; b.textContent = 'نشر التعديلات'; }
+  }
 
   return {
     /* --- auth --- */
